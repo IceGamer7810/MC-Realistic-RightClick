@@ -1,11 +1,13 @@
 package com.realisticrightclick.mixin;
 
+import com.realisticrightclick.RealisticRightClickClient;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerInteractionManager;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
+import net.minecraft.item.BlockItem;
 import net.minecraft.network.packet.c2s.play.PlayerInputC2SPacket;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.ActionResult.Success;
@@ -15,7 +17,6 @@ import net.minecraft.util.PlayerInput;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
-import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -42,9 +43,6 @@ public abstract class MinecraftClientMixin {
     @Shadow
     private int itemUseCooldown;
 
-    @Shadow
-    public abstract net.minecraft.client.util.Window getWindow();
-
     @Inject(method = "doItemUse", at = @At("HEAD"), cancellable = true)
     private void realisticrightclick$doItemUse(CallbackInfo ci) {
         ci.cancel();
@@ -63,7 +61,7 @@ public abstract class MinecraftClientMixin {
             return;
         }
 
-        if (this.realisticrightclick$isAltPressed()) {
+        if (this.realisticrightclick$isOffhandModifierPressed()) {
             this.realisticrightclick$useOffHandAltWithoutEntityOrGuiInteraction();
             return;
         }
@@ -71,10 +69,8 @@ public abstract class MinecraftClientMixin {
         this.realisticrightclick$useMainHandVanillaWithoutFallback();
     }
 
-    private boolean realisticrightclick$isAltPressed() {
-        long handle = this.getWindow().getHandle();
-        return GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_LEFT_ALT) == GLFW.GLFW_PRESS
-                || GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_RIGHT_ALT) == GLFW.GLFW_PRESS;
+    private boolean realisticrightclick$isOffhandModifierPressed() {
+        return RealisticRightClickClient.OFFHAND_MODIFIER_KEY.isPressed();
     }
 
     private void realisticrightclick$useMainHandVanillaWithoutFallback() {
@@ -129,26 +125,54 @@ public abstract class MinecraftClientMixin {
 
     private ActionResult realisticrightclick$interactMainHandBlockWithoutOffHandSneakInfluence(BlockHitResult blockHitResult) {
         if (this.player.isSneaking()
+                && !this.player.getMainHandStack().isEmpty()
+                && !this.player.getOffHandStack().isEmpty()) {
+            ActionResult itemResult = this.interactionManager.interactItem(this.player, Hand.MAIN_HAND);
+
+            if (itemResult instanceof Success success) {
+                if (success.swingSource() == SwingSource.CLIENT) {
+                    this.player.swingHand(Hand.MAIN_HAND);
+                }
+                this.gameRenderer.firstPersonRenderer.resetEquipProgress(Hand.MAIN_HAND);
+                return ActionResult.FAIL;
+            }
+
+            if (itemResult instanceof ActionResult.Fail) {
+                return ActionResult.FAIL;
+            }
+
+            if (this.player.getMainHandStack().getItem() instanceof BlockItem) {
+                return ActionResult.PASS;
+            }
+
+            return this.realisticrightclick$interactMainHandBlockTemporarilyUnsneaking(blockHitResult);
+        }
+
+        if (this.player.isSneaking()
                 && this.player.getMainHandStack().isEmpty()
                 && !this.player.getOffHandStack().isEmpty()) {
-            PlayerInput currentInput = this.player.input.playerInput;
-            PlayerInput unsneakInput = new PlayerInput(
-                    currentInput.forward(),
-                    currentInput.backward(),
-                    currentInput.left(),
-                    currentInput.right(),
-                    currentInput.jump(),
-                    false,
-                    currentInput.sprint()
-            );
-
-            this.player.networkHandler.sendPacket(new PlayerInputC2SPacket(unsneakInput));
-            ActionResult result = this.interactionManager.interactBlock(this.player, Hand.MAIN_HAND, blockHitResult);
-            this.player.networkHandler.sendPacket(new PlayerInputC2SPacket(currentInput));
-            return result;
+            return this.realisticrightclick$interactMainHandBlockTemporarilyUnsneaking(blockHitResult);
         }
 
         return this.interactionManager.interactBlock(this.player, Hand.MAIN_HAND, blockHitResult);
+    }
+
+    private ActionResult realisticrightclick$interactMainHandBlockTemporarilyUnsneaking(BlockHitResult blockHitResult) {
+        PlayerInput currentInput = this.player.input.playerInput;
+        PlayerInput unsneakInput = new PlayerInput(
+                currentInput.forward(),
+                currentInput.backward(),
+                currentInput.left(),
+                currentInput.right(),
+                currentInput.jump(),
+                false,
+                currentInput.sprint()
+        );
+
+        this.player.networkHandler.sendPacket(new PlayerInputC2SPacket(unsneakInput));
+        ActionResult result = this.interactionManager.interactBlock(this.player, Hand.MAIN_HAND, blockHitResult);
+        this.player.networkHandler.sendPacket(new PlayerInputC2SPacket(currentInput));
+        return result;
     }
 
     private void realisticrightclick$useOffHandAltWithoutEntityOrGuiInteraction() {
