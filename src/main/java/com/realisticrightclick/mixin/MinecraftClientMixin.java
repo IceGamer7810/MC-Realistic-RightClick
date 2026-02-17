@@ -1,4 +1,4 @@
-package com.mcrealisticrightclick.mixin;
+package com.realisticrightclick.mixin;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -46,7 +46,7 @@ public abstract class MinecraftClientMixin {
     public abstract net.minecraft.client.util.Window getWindow();
 
     @Inject(method = "doItemUse", at = @At("HEAD"), cancellable = true)
-    private void mcrealisticrightclick$doItemUse(CallbackInfo ci) {
+    private void realisticrightclick$doItemUse(CallbackInfo ci) {
         ci.cancel();
 
         if (this.player == null || this.world == null || this.interactionManager == null) {
@@ -63,21 +63,21 @@ public abstract class MinecraftClientMixin {
             return;
         }
 
-        if (this.mcrealisticrightclick$isAltPressed()) {
-            this.mcrealisticrightclick$useOffHandAltWithoutEntityOrGuiInteraction();
+        if (this.realisticrightclick$isAltPressed()) {
+            this.realisticrightclick$useOffHandAltWithoutEntityOrGuiInteraction();
             return;
         }
 
-        this.mcrealisticrightclick$useMainHandVanillaWithoutFallback();
+        this.realisticrightclick$useMainHandVanillaWithoutFallback();
     }
 
-    private boolean mcrealisticrightclick$isAltPressed() {
+    private boolean realisticrightclick$isAltPressed() {
         long handle = this.getWindow().getHandle();
         return GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_LEFT_ALT) == GLFW.GLFW_PRESS
                 || GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_RIGHT_ALT) == GLFW.GLFW_PRESS;
     }
 
-    private void mcrealisticrightclick$useMainHandVanillaWithoutFallback() {
+    private void realisticrightclick$useMainHandVanillaWithoutFallback() {
         Hand hand = Hand.MAIN_HAND;
         if (!this.player.getStackInHand(hand).isItemEnabled(this.world.getEnabledFeatures())) {
             return;
@@ -88,7 +88,7 @@ public abstract class MinecraftClientMixin {
             Entity entity = entityHitResult.getEntity();
 
             if (!this.world.getWorldBorder().contains(entity.getBlockPos()) || !this.player.canInteractWithEntity(entity, 0.0)) {
-                this.mcrealisticrightclick$useItemOnly(hand);
+                this.realisticrightclick$useItemOnly(hand);
                 return;
             }
 
@@ -106,7 +106,7 @@ public abstract class MinecraftClientMixin {
         } else if (this.crosshairTarget != null && this.crosshairTarget.getType() == HitResult.Type.BLOCK) {
             BlockHitResult blockHitResult = (BlockHitResult) this.crosshairTarget;
             int stackCount = this.player.getStackInHand(hand).getCount();
-            ActionResult result = this.mcrealisticrightclick$interactMainHandBlockWithoutOffHandSneakInfluence(blockHitResult);
+            ActionResult result = this.realisticrightclick$interactMainHandBlockWithoutOffHandSneakInfluence(blockHitResult);
 
             if (result instanceof Success success) {
                 if (success.swingSource() == SwingSource.CLIENT) {
@@ -124,10 +124,10 @@ public abstract class MinecraftClientMixin {
             }
         }
 
-        this.mcrealisticrightclick$useItemOnly(hand);
+        this.realisticrightclick$useItemOnly(hand);
     }
 
-    private ActionResult mcrealisticrightclick$interactMainHandBlockWithoutOffHandSneakInfluence(BlockHitResult blockHitResult) {
+    private ActionResult realisticrightclick$interactMainHandBlockWithoutOffHandSneakInfluence(BlockHitResult blockHitResult) {
         if (this.player.isSneaking()
                 && this.player.getMainHandStack().isEmpty()
                 && !this.player.getOffHandStack().isEmpty()) {
@@ -151,27 +151,27 @@ public abstract class MinecraftClientMixin {
         return this.interactionManager.interactBlock(this.player, Hand.MAIN_HAND, blockHitResult);
     }
 
-    private void mcrealisticrightclick$useOffHandAltWithoutEntityOrGuiInteraction() {
+    private void realisticrightclick$useOffHandAltWithoutEntityOrGuiInteraction() {
         Hand hand = Hand.OFF_HAND;
         if (!this.player.getStackInHand(hand).isItemEnabled(this.world.getEnabledFeatures())) {
             return;
         }
 
         if (this.crosshairTarget == null) {
-            this.mcrealisticrightclick$useItemOnly(hand);
+            this.realisticrightclick$useItemOnly(hand);
             return;
         }
 
         if (this.crosshairTarget.getType() == HitResult.Type.ENTITY) {
-            this.mcrealisticrightclick$useItemOnly(hand);
+            this.realisticrightclick$useItemOnly(hand);
             return;
         }
 
         if (this.crosshairTarget.getType() == HitResult.Type.BLOCK) {
             BlockHitResult blockHitResult = (BlockHitResult) this.crosshairTarget;
 
-            if (this.mcrealisticrightclick$isGuiBlock(blockHitResult)) {
-                this.mcrealisticrightclick$useItemOnly(hand);
+            if (this.realisticrightclick$isGuiBlock(blockHitResult)) {
+                this.realisticrightclick$useItemOnly(hand);
                 return;
             }
 
@@ -193,19 +193,19 @@ public abstract class MinecraftClientMixin {
                 return;
             }
 
-            this.mcrealisticrightclick$useItemOnly(hand);
+            this.realisticrightclick$useItemOnly(hand);
             return;
         }
 
-        this.mcrealisticrightclick$useItemOnly(hand);
+        this.realisticrightclick$useItemOnly(hand);
     }
 
-    private boolean mcrealisticrightclick$isGuiBlock(BlockHitResult blockHitResult) {
+    private boolean realisticrightclick$isGuiBlock(BlockHitResult blockHitResult) {
         return this.world.getBlockState(blockHitResult.getBlockPos())
                 .createScreenHandlerFactory(this.world, blockHitResult.getBlockPos()) != null;
     }
 
-    private void mcrealisticrightclick$useItemOnly(Hand hand) {
+    private void realisticrightclick$useItemOnly(Hand hand) {
         if (!this.player.getStackInHand(hand).isItemEnabled(this.world.getEnabledFeatures())) {
             return;
         }

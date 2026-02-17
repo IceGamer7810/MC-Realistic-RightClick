@@ -1,4 +1,4 @@
-package com.mcrealisticrightclick;
+package com.realisticrightclick;
 
 import net.fabricmc.api.ClientModInitializer;
 

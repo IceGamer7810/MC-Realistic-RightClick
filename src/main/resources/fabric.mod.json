@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
-  "id": "mcrealisticrightclick",
+  "id": "realisticrightclick",
   "version": "${version}",
-  "name": "MC Realistic Right Click",
+  "name": "Realistic Right Click",
   "description": "Keeps vanilla main-hand right click behavior while mapping Alt+RMB to strict off-hand item use.",
   "authors": ["IceGamer7810"],
   "license": "Custom - See LICENSE file",
   "environment": "client",
   "entrypoints": {
     "client": [
-      "com.mcrealisticrightclick.RealisticRightClickClient"
+      "com.realisticrightclick.RealisticRightClickClient"
     ]
   },
   "mixins": [
-    "mcrealisticrightclick.mixins.json"
+    "realisticrightclick.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.18.4",
