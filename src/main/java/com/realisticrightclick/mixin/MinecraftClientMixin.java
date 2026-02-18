@@ -142,7 +142,7 @@ public abstract class MinecraftClientMixin {
             }
 
             if (this.player.getMainHandStack().getItem() instanceof BlockItem) {
-                return ActionResult.PASS;
+                return this.interactionManager.interactBlock(this.player, Hand.MAIN_HAND, blockHitResult);
             }
 
             return this.realisticrightclick$interactMainHandBlockTemporarilyUnsneaking(blockHitResult);
